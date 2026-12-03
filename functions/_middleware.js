@@ -21,7 +21,7 @@ async function latest(kv, s) {
   const cfg = SV[s];
   if (!cfg) return {};
   const cached = JSON.parse((await kv.get("latest:" + s)) || "null");
-  if (cached && Date.now() - cached.t < 600000) return { permalink: cached.permalink };
+  if (cached && Date.now() - cached.t < 180000) return { permalink: cached.permalink };
   const tk = JSON.parse((await kv.get("token:" + s)) || "null");
   if (!tk) return cached ? { permalink: cached.permalink } : {};
   try {
