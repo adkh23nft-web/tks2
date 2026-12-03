@@ -65,6 +65,9 @@ button{font-family:inherit}
 .row.t-post{border-left:8px solid #e8892b;background:linear-gradient(rgba(232,137,43,.14),rgba(232,137,43,.14)),var(--surface)}
 .chip{display:inline-block;color:#fff;border-radius:99px;padding:3px 12px;font-size:13px}
 .chip.c-text{background:#2e9e6b}.chip.c-image{background:#8e5bd9}.chip.c-links{background:#2f7de1}.chip.c-post{background:#e8892b}
+.row.t-auto{border-left:8px solid #0f9d9a;background:linear-gradient(rgba(15,157,154,.12),rgba(15,157,154,.12)),var(--surface)}
+.chip.c-auto{background:#0f9d9a}
+[data-add="auto"]{border-left:6px solid #0f9d9a}
 [data-add="text"]{border-left:6px solid #2e9e6b}[data-add="image"]{border-left:6px solid #8e5bd9}[data-add="links"]{border-left:6px solid #2f7de1}[data-add="post"]{border-left:6px solid #e8892b}
 .note{font-size:12px;color:var(--sub);margin:6px 0 0}
 .lock{padding:8px 0}
@@ -102,6 +105,7 @@ button{font-family:inherit}
       <div id="blocks"></div>
       <div class="adds" style="grid-template-columns:repeat(2,1fr)">
         <button class="btn" data-add="post">＋投稿(X・Threads・Instagram)</button>
+        <button class="btn" data-add="auto">＋自動投稿(最新1件)</button>
         <button class="btn" data-add="text">＋文章</button>
         <button class="btn" data-add="image">＋画像</button>
         <button class="btn" data-add="links">＋リンク</button>
@@ -123,7 +127,7 @@ var SAMPLE={name:"さくら食堂",sum:"名古屋・栄の家庭料理のお店"
 {t:"links",title:"ここからも見られます",links:[{url:"https://www.instagram.com/sakura_shokudo",label:"今日のごはん"},{url:"https://lin.ee/example",label:"LINEで予約"},{url:"",label:""}]},
 {t:"text",title:"営業時間",body:"ランチ 11:30〜14:00\nディナー 17:30〜22:00\n定休日:月曜"}]};
 var S=[{m:/^(x|twitter)\.com$/,n:"X",c:"#111",l:"X"},{m:/^threads\.(net|com)$/,n:"Threads",c:"#333",l:"@"},{m:/instagram\.com$/,n:"Instagram",c:"#d6249f",l:"IG"},{m:/^(line\.me|lin\.ee)$/,n:"LINE",c:"#06c755",l:"L"},{m:/(youtube\.com|youtu\.be)$/,n:"YouTube",c:"#e00",l:"▶"},{m:/facebook\.com$/,n:"Facebook",c:"#1877f2",l:"f"},{m:/tiktok\.com$/,n:"TikTok",c:"#111",l:"♪"},{m:/^maps\.app\.goo\.gl$/,n:"Googleマップ",c:"#1a73e8",l:"MAP"}];
-var LABEL={text:"文章ブロック",image:"画像ブロック",links:"リンクブロック",post:"投稿ブロック"};
+var LABEL={text:"文章ブロック",image:"画像ブロック",links:"リンクブロック",post:"投稿ブロック",auto:"自動投稿ブロック"};
 var st=clone(SAMPLE),authed=false,PW="",tm=0;
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function doSave(){tm=0;fetch("/api/page",{method:"POST",headers:{"content-type":"application/json","x-pw":PW},body:JSON.stringify(st)}).then(function(r){$("saveErr").textContent=r.ok?"":"保存できませんでした。もう一度お試しください。"}).catch(function(){$("saveErr").textContent="通信できませんでした。"})}
@@ -141,6 +145,7 @@ if(v.n==="X"){e=esc(u.replace("//x.com","//twitter.com"));return `<blockquote cl
 if(v.n==="Instagram")return `<blockquote class="instagram-media" data-instgrm-permalink="${e}/" data-instgrm-version="14" style="width:100%;max-width:540px;margin:0 auto"><a href="${e}">${e}</a></blockquote>`;
 u=u.replace(/\/\/(www\.)?threads\.(net|com)/,"//www.threads.com");e=esc(u);
 return `<blockquote class="text-post-media" data-text-post-permalink="${e}" data-text-post-version="0"><a href="${e}">${e}</a></blockquote>`}
+var latest={};function getLatest(s){return latest[s]||(latest[s]=fetch("/api/latest?s="+s).then(function(r){return r.json()}).catch(function(){return{}}))}
 function lib(id,src){var o=document.getElementById(id);if(o)o.remove();var e=document.createElement("script");e.id=id;e.async=true;e.src=src;document.head.appendChild(e)}
 function embeds(){if(window.twttr&&window.twttr.widgets)window.twttr.widgets.load($("vBlocks"));else if(!document.getElementById("twl"))lib("twl","https://platform.twitter.com/widgets.js");if(document.querySelector(".text-post-media"))lib("thr","https://www.threads.com/embed.js");if(document.querySelector(".instagram-media")){if(window.instgrm&&window.instgrm.Embeds)window.instgrm.Embeds.process();else if(!document.getElementById("igl"))lib("igl","https://www.instagram.com/embed.js")}}
 function view(){
@@ -150,6 +155,7 @@ function view(){
   st.blocks.forEach(function(b){var s=el("section","blk");
     if(b.t==="text"){if(!b.title&&!b.body)return;if(b.title)s.appendChild(tc(el("h2",null,b.title),b.ct));if(b.body)s.appendChild(tc(el("p",null,b.body),b.cb))}
     else if(b.t==="post"){var v=svc(b.url);if(!v)return;if(b.title)s.appendChild(tc(el("h2",null,b.title),b.ct));if(!/\/(status|post|p|reel)\/[\w-]+/.test(b.url||""))return;var hd=el("div");hd.innerHTML=embedHtml(v,b.url);s.appendChild(hd);emb=1}
+    else if(b.t==="auto"){var ah=el("div");s.appendChild(ah);getLatest(b.s).then(function(d){if(d&&d.permalink){if(b.title)ah.appendChild(tc(el("h2",null,b.title),b.ct));var aw=el("div");aw.innerHTML=embedHtml({n:b.s==="instagram"?"Instagram":"Threads"},d.permalink);ah.appendChild(aw);embeds()}})}
     else if(b.t==="image"){if(!b.src)return;var f=el("figure"),im=el("img");im.src=b.src;im.alt=b.cap||"";f.appendChild(im);if(b.cap)f.appendChild(el("figcaption",null,b.cap));s.appendChild(f)}
     else{var g=el("div","grid"),k=0;b.links.forEach(function(l){var v=svc(l.url);if(!v)return;k++;
       var a=el("a","card");a.href=fix(l.url);a.target="_blank";a.rel="noopener";
@@ -197,6 +203,14 @@ function blocks(){
       field(r,b.src?"画像(選び直すと差し替え)":"画像を選ぶ",f);
       if(b.src){var pv=el("img");pv.src=b.src;pv.style.cssText="width:100%;border-radius:10px;margin-top:8px";r.appendChild(pv)}
       var c=el("input");c.value=b.cap||"";c.oninput=function(){b.cap=c.value;save();view()};field(r,"キャプション(任意)",c)}
+    else if(b.t==="auto"){
+      var at=el("input");at.value=b.title||"";at.oninput=function(){b.title=at.value;save();view()};field(r,"見出し",at);
+      var ss=el("div","adds");[["threads","Threads"],["instagram","Instagram"]].forEach(function(o){var bt=el("button",b.s===o[0]?"btn main":"btn",o[1]);bt.onclick=function(){b.s=o[0];save();blocks();view()};ss.appendChild(bt)});
+      r.appendChild(el("label",null,"表示するサービス"));r.appendChild(ss);
+      var tk=el("input");tk.type="password";tk.placeholder="アクセストークンを貼り付け";tk.autocomplete="off";field(r,"アクセストークン(最初の1回だけ)",tk);
+      var tb=el("button","btn main","トークンを保存"),tn=el("p","note","");tb.style.cssText="width:100%;margin-top:8px";
+      tb.onclick=function(){if(!tk.value)return;fetch("/api/token",{method:"POST",headers:{"content-type":"application/json","x-pw":PW},body:JSON.stringify({s:b.s,token:tk.value.trim()})}).then(function(x){tn.textContent=x.ok?"保存しました。ページの表示を確認してください。":"保存できませんでした。";if(x.ok){tk.value="";delete latest[b.s];view()}}).catch(function(){tn.textContent="通信できませんでした。"})};
+      r.appendChild(tb);r.appendChild(tn)}
     else if(b.t==="post"){
       var pt2=el("input");pt2.value=b.title||"";pt2.oninput=function(){b.title=pt2.value;save();view()};field(r,"見出し",pt2);
       var pu=el("input");pu.placeholder="投稿のURLを貼り付け";pu.inputMode="url";pu.value=b.url||"";var pg=el("p","note");
@@ -219,7 +233,7 @@ $("eName").oninput=function(){st.name=this.value;save();view()};
 $("eSum").oninput=function(){st.sum=this.value;save();view()};
 $("ePw").onchange=function(){var n=this.value;if(!n)return;fetch("/api/password",{method:"POST",headers:{"content-type":"application/json","x-pw":PW},body:JSON.stringify({pw:n})}).then(function(r){if(r.ok){PW=n;$("ePw").value="";$("saveErr").textContent="パスワードを変更しました。"}else $("saveErr").textContent="変更できませんでした。6文字以上にしてください。"})};
 document.querySelectorAll("[data-add]").forEach(function(b){b.onclick=function(){var t=b.getAttribute("data-add");
-  st.blocks.push(t==="text"?{t:t,title:"",body:""}:t==="image"?{t:t,src:"",cap:""}:t==="post"?{t:t,title:"最新の投稿",url:""}:{t:t,title:"",links:[{url:"",label:""},{url:"",label:""},{url:"",label:""}]});
+  st.blocks.push(t==="text"?{t:t,title:"",body:""}:t==="image"?{t:t,src:"",cap:""}:t==="post"?{t:t,title:"最新の投稿",url:""}:t==="auto"?{t:t,title:"最新の投稿",s:"threads"}:{t:t,title:"",links:[{url:"",label:""},{url:"",label:""},{url:"",label:""}]});
   save();blocks();view()}});
 $("reset").onclick=function(){var b=$("reset");if(b.dataset.s){b.dataset.s="";b.textContent="サンプルの内容に戻す";st=clone(SAMPLE);save();fill();view();return}b.dataset.s="1";b.textContent="本当に戻す(もう一度押す)";setTimeout(function(){b.dataset.s="";b.textContent="サンプルの内容に戻す"},3000)};
 $("img").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();
